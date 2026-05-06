@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OM MUKHWAS</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin:0;
+  font-family:'Poppins',sans-serif;
+  background:#f8f9fa;
+}
+
+header {
+  background:#2c7a7b;
+  color:#fff;
+  text-align:center;
+  padding:15px;
+}
+
+header h1 { margin:0; }
+header p { margin:5px 0; font-size:14px; }
+
+.container { padding:10px; }
+
+.filters {
+  display:flex;
+  gap:10px;
+  overflow:auto;
+  margin-bottom:10px;
+}
+.filters button {
+  border:none;
+  padding:8px 12px;
+  background:#ddd;
+  border-radius:20px;
+  cursor:pointer;
+}
+.filters button.active {
+  background:#2c7a7b;
+  color:#fff;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px;
+}
+
+.card {
+  background:#fff;
+  border-radius:10px;
+  padding:10px;
+  box-shadow:0 2px 5px rgba(0,0,0,0.1);
+  text-align:center;
+}
+
+.card img {
+  width:100%;
+  border-radius:10px;
+}
+
+button.add {
+  background:#2c7a7b;
+  color:#fff;
+  border:none;
+  padding:8px;
+  width:100%;
+  border-radius:5px;
+  cursor:pointer;
+}
+
+.cart-btn {
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:#2c7a7b;
+  color:#fff;
+  padding:15px;
+  border-radius:50%;
+  cursor:pointer;
+}
+
+.cart {
+  position:fixed;
+  top:0;
+  right:-100%;
+  width:100%;
+  max-width:350px;
+  height:100%;
+  background:#fff;
+  box-shadow:-2px 0 10px rgba(0,0,0,0.2);
+  transition:0.3s;
+  padding:15px;
+  overflow:auto;
+}
+
+.cart.open { right:0; }
+
+.cart-item {
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:10px;
+}
+
+.qty button {
+  padding:2px 6px;
+}
+
+.whatsapp {
+  position:fixed;
+  bottom:80px;
+  right:20px;
+  background:#25D366;
+  color:#fff;
+  padding:10px 15px;
+  border-radius:20px;
+  text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>OM MUKHWAS</h1>
+<p>MUKHWAS KA JADUU DIL SE PET TAK</p>
+<p>Mumbai | WhatsApp: 989282****</p>
+</header>
+
+<div class="container">
+
+<div class="filters">
+<button class="active" onclick="filter('all')">All</button>
+<button onclick="filter('mukhwas')">Mukhwas</button>
+</div>
+
+<div class="grid" id="products"></div>
+
+</div>
+
+<div class="cart-btn" onclick="toggleCart()">🛒 <span id="count">0</span></div>
+
+<div class="cart" id="cart">
+<h2>Your Cart</h2>
+<div id="cartItems"></div>
+<h3>Total: ₹<span id="total">0</span></h3>
+
+<form action="https://formspree.io/f/ltrbxcontact" method="POST" onsubmit="prepareOrder()">
+<input type="hidden" name="order" id="orderData">
+
+<input type="text" name="name" placeholder="Name" required><br><br>
+<input type="tel" name="phone" placeholder="Phone" required><br><br>
+<textarea name="address" placeholder="Address" required></textarea><br><br>
+<textarea name="notes" placeholder="Instructions"></textarea><br><br>
+
+<button type="submit">Place Order</button>
+</form>
+
+</div>
+
+<a class="whatsapp" href="https://wa.me/91989282****" target="_blank">Chat</a>
+
+<script>
+const products = [
+{name:"Madrasi Souf",price:150,cat:"mukhwas",img:"https://i.ibb.co/4ZP86kD9/madrasi-mukhwas.jpg"},
+{name:"Imli Laddu",price:150,cat:"mukhwas",img:"https://i.ibb.co/gLhrrbwX/imli-laddu.jpg"},
+{name:"Green Souf",price:150,cat:"mukhwas",img:"https://i.ibb.co/bj40LbcZ/green-souf.jpg"},
+{name:"Stone Chocolate",price:150,cat:"mukhwas",img:"https://i.ibb.co/JWV932Zn/stone-chocolate.jpg"},
+{name:"Seven Seeds",price:250,cat:"mukhwas",img:"https://i.ibb.co/bjzjxQn3/seven-seeds-mukhwas.jpg"}
+];
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+function renderProducts(list){
+document.getElementById("products").innerHTML = list.map((p,i)=>`
+<div class="card">
+<img src="${p.img}" loading="lazy" alt="${p.name}">
+<h4>${p.name}</h4>
+<p>₹${p.price}</p>
+<button class="add" onclick="add(${i})">Add</button>
+</div>`).join('');
+}
+
+function filter(cat){
+if(cat==='all') renderProducts(products);
+else renderProducts(products.filter(p=>p.cat===cat));
+}
+
+function add(i){
+cart.push({...products[i],qty:1});
+save();
+}
+
+function save(){
+localStorage.setItem("cart",JSON.stringify(cart));
+updateCart();
+}
+
+function updateCart(){
+document.getElementById("count").innerText = cart.length;
+
+let html='';
+let total=0;
+
+cart.forEach((item,i)=>{
+let sub = item.price * item.qty;
+total+=sub;
+
+html+=`
+<div class="cart-item">
+<div>
+${item.name}<br>₹${sub}
+</div>
+<div class="qty">
+<button onclick="change(${i},-1)">-</button>
+${item.qty}
+<button onclick="change(${i},1)">+</button>
+<button onclick="removeItem(${i})">x</button>
+</div>
+</div>`;
+});
+
+document.getElementById("cartItems").innerHTML = html;
+document.getElementById("total").innerText = total;
+}
+
+function change(i,val){
+cart[i].qty+=val;
+if(cart[i].qty<=0) cart.splice(i,1);
+save();
+}
+
+function removeItem(i){
+cart.splice(i,1);
+save();
+}
+
+function toggleCart(){
+document.getElementById("cart").classList.toggle("open");
+}
+
+function prepareOrder(){
+let text="Order Details:\n";
+let total=0;
+
+cart.forEach(i=>{
+text+=`${i.name} x${i.qty} = ₹${i.price*i.qty}\n`;
+total+=i.price*i.qty;
+});
+
+text+=`Total: ₹${total}`;
+document.getElementById("orderData").value=text;
+
+localStorage.removeItem("cart");
+}
+
+renderProducts(products);
+updateCart();
+</script>
+
+</body>
+</html>
